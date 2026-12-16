@@ -18,7 +18,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .btn{background:var(--acc);color:#fff}.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .wrap{max-width:1240px;margin:0 auto;padding:20px 16px}
 .hide{display:none!important}
-.net{position:fixed;right:10px;bottom:10px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--card);border:1px solid var(--line);z-index:9}
+.net{position:fixed;left:10px;bottom:10px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--card);border:1px solid var(--line);z-index:9}
 .net i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a);margin-right:6px}.net.on i{background:var(--d)}
 input,select{width:100%;font-size:18px;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
@@ -293,7 +293,7 @@ function host(){
   if(H.ph==='end')return endv()}
  function live(){if(H.ph==='lobby'){const n=$('nm');if(n)n.innerHTML=names().map(x=>`<span>${esc(x)}</span>`).join('')||'<span style="opacity:.6">Пока никого…</span>';const c=$('nc');if(c)c.textContent=names().length}
   if(H.ph==='q'){const qa=(H.ans[H.test]||{})[H.qi]||{};const c=$('got');if(c)c.textContent=Object.keys(qa).length;const tt=$('tot');if(tt)tt.textContent=names().length;
-   if(Object.keys(qa).length>=names().length&&names().length>0){const b=$('hDone');if(b)b.classList.add('btn')}}}
+   if(Object.keys(qa).length>=names().length&&names().length>0){const b=$('hDone');if(b)b.className='btn'}}}
  function pick(){H.ph='pick';save();send();
   V.innerHTML=`<div class="pick"><h1>Выберите тест</h1><p>15 тестов по 5 вопросов. Студенты подключаются один раз по QR-коду и остаются в комнате на все тесты.</p>
   <div class="grid">${T.map((t,i)=>`<button class="tile" data-t="${i}"><span>${i+1}</span>${esc(t[0])}${H.ans[i]?'<small style="color:var(--d)">✓ уже проводился</small>':''}</button>`).join('')}</div>
@@ -320,7 +320,7 @@ function host(){
   if(rev){$('hNext').onclick=()=>{if(H.qi<4){H.qi++;ask()}else{H.ph='end';save();send();view()}};return}
   $('hDone').onclick=reveal;$('hAdd').onclick=()=>{endAt+=10000;H.endAt=endAt;save();send()};
   endAt=H.endAt||endAt;
-  const up=()=>{const l=Math.max(0,Math.ceil((endAt-Date.now())/1000));const n=$('tmN');if(!n)return clearInterval(tick);n.textContent=l;$('tm').style.setProperty('--p',Math.min(100,l/H.dur*100));if(l<=0){clearInterval(tick);const b=$('hDone');if(b)b.classList.add('btn')}};
+  const up=()=>{const l=Math.max(0,Math.ceil((endAt-Date.now())/1000));const n=$('tmN');if(!n)return clearInterval(tick);n.textContent=l;$('tm').style.setProperty('--p',Math.min(100,l/H.dur*100));if(l<=0){clearInterval(tick);const b=$('hDone');if(b)b.className='btn'}};
   up();tick=setInterval(up,250);live()}
  function reveal(){H.ph='rev';save();send();view()}
  function results(){const t=H.test,rows=[];
