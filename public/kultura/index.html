@@ -214,13 +214,13 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const rid=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint8Array(n));for(const x of r)s+=a[x%a.length];return s};
 const grade=c=>[2,2,2,3,4,5][c];
 const base=location.origin+location.pathname;
-let cli=null;
-function connect(onMsg,onUp){cli=mqtt.connect(BROKER,{clientId:'kq_'+rid(10),keepalive:30,reconnectPeriod:2000,clean:true});
- cli.on('connect',()=>{$('net').classList.add('on');$('netT').textContent='в сети';onUp&&onUp()});
- cli.on('close',()=>{$('net').classList.remove('on');$('netT').textContent='нет связи…'});
- cli.on('offline',()=>{$('net').classList.remove('on');$('netT').textContent='нет связи…'});
- cli.on('message',(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}onMsg(t,d)})}
-const pub=(t,d,retain)=>{if(cli&&cli.connected)cli.publish(NS+t,JSON.stringify(d),{qos:1,retain:!!retain})};
+const BR=[["wss://public.cloud.shiftr.io",{username:"public",password:"public"}],["wss://broker.emqx.io:8084/mqtt",{}],["wss://broker.hivemq.com:8884/mqtt",{}]];
+let cls=[];const cli={get connected(){return cls.some(c=>c.connected)}};
+function netUI(){const on=cli.connected;$('net').classList.toggle('on',on);$('netT').textContent=on?'в сети':'нет связи…'}
+function connect(onMsg,onUp){cls=BR.map(([u,o])=>{let c;try{c=mqtt.connect(u,Object.assign({clientId:'kq_'+rid(10),keepalive:30,reconnectPeriod:3000,connectTimeout:8000,clean:true},o))}catch(e){return null}
+ c.on('connect',()=>{netUI();onUp&&onUp(c)});c.on('close',netUI);c.on('offline',netUI);c.on('error',()=>{});
+ c.on('message',(t,m)=>{let d;try{d=JSON.parse(m.toString())}catch(e){return}onMsg(t,d)});return c}).filter(Boolean)}
+const pub=(t,d,retain)=>{const m=JSON.stringify(d);for(const c of cls)if(c.connected)c.publish(NS+t,m,{qos:1,retain:!!retain})};
 
 /* ================= STUDENT ================= */
 function student(){
@@ -240,7 +240,7 @@ function student(){
  function hello(){pub(room+'/up',{k:'hi',pid:me.pid,name:me.name})}
  function start(){B.innerHTML='<div class="center"><div><h2>Подключаемся…</h2><p>Секунду</p></div></div>';
   my=ls.get('kq-my-'+room)||{};
-  connect((t,d)=>{if(t===NS+room+'/state'){st=d;onState()}},()=>{cli.subscribe(NS+room+'/state',{qos:1});hello()})}
+  connect((t,d)=>{if(t===NS+room+'/state'){if(st&&d.ts&&st.ts&&d.ts<st.ts)return;st=d;onState()}},c=>{c.subscribe(NS+room+'/state',{qos:1});hello()})}
  function onState(){const pl=st.pl||[];if(!pl.includes(me.pid))hello();
   $('sInfo').textContent=st.test!=null?`Тест ${st.test+1}`:'';
   const key=st.ss+'-'+st.test+'-'+st.qi;
@@ -277,13 +277,13 @@ function host(){
  const V=$('hView');let tick=null,endAt=0;
  const link=()=>base+'?r='+H.room;
  function state(){const t=H.test,qa=(t!=null&&H.ans[t]&&H.ans[t][H.qi])||{};
-  return{test:t,qi:H.qi,ph:H.ph==='pick'?'lobby':H.ph,dur:H.dur,left:H.ph==='q'?Math.max(0,Math.round((endAt-Date.now())/1000)):0,run:H.run,ss:H.sess||'',pl:Object.keys(H.players),got:Object.keys(qa)}}
+  return{test:t,qi:H.qi,ph:H.ph==='pick'?'lobby':H.ph,dur:H.dur,left:H.ph==='q'?Math.max(0,Math.round((endAt-Date.now())/1000)):0,ts:Date.now(),run:H.run,ss:H.sess||'',pl:Object.keys(H.players),got:Object.keys(qa)}}
  const send=()=>pub(H.room+'/state',state(),true);
  connect((t,d)=>{if(t!==NS+H.room+'/up'||!d||typeof d.pid!=='string')return;const name=String(d.name||'').slice(0,40);
   if(!name)return;const isNew=!H.players[d.pid];H.players[d.pid]=name;
   if(d.k==='ans'&&H.ph==='q'&&d.test===H.test&&d.qi===H.qi&&d.c>=0&&d.c<4){H.ans[H.test]=H.ans[H.test]||{};const qa=H.ans[H.test][H.qi]=H.ans[H.test][H.qi]||{};
    if(!qa[d.pid]){qa[d.pid]={c:d.c|0,ms:Math.max(0,+d.ms||0)};save();send();live()}}
-  else if(isNew){save();send();live()}},()=>{cli.subscribe(NS+H.room+'/up',{qos:1});send()});
+  else if(isNew){save();send();live()}},c=>{c.subscribe(NS+H.room+'/up',{qos:1});send()});
  setInterval(send,3000);
  function names(){return Object.values(H.players)}
  function view(){clearInterval(tick);
